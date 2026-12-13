@@ -1,0 +1,13 @@
+BG        = (8, 12, 8)
+PANEL_BG  = (18, 30, 18)
+FG        = (100, 255, 100)
+DIM       = (60, 140, 60)
+PROMPT    = (180, 255, 180)
+ERROR     = (255, 100, 100)
+SUCCESS   = (100, 255, 200)
+HIGHLIGHT = (255, 220, 100)
+
+WIDTH  = 1000
+HEIGHT = 650
+FPS    = 60
+MAX_OUTPUT_LINES = 3000

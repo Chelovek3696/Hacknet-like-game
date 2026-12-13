@@ -1,0 +1,20 @@
+from core.world import build_world
+
+
+class Session:
+    def __init__(self):
+        self.servers, self.home_ip = build_world()
+        self.current_server = self.servers[self.home_ip]
+        self.current_dir = self.current_server.root
+        self.won = False
+
+    def connect(self, server):
+        self.current_server = server
+        self.current_dir = server.root
+
+    def go_home(self):
+        self.connect(self.servers[self.home_ip])
+
+    def read_file(self, file):
+        if file.is_flag:
+            self.won = True
