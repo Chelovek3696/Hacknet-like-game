@@ -25,7 +25,6 @@ class OutputBuffer:
                     cur = w
             if cur:
                 self._lines.append((cur, color))
-
         if len(self._lines) > self.max_lines:
             self._lines = self._lines[-self.max_lines:]
 
@@ -45,23 +44,20 @@ class TerminalView:
         self.line_h = font.get_linesize()
         self.char_w = font.size("M")[0]
 
-    # АРХИТЕКТУРА: View теперь принимает только чистые данные, а не объект Game
     def draw(self, buffer, header_text, input_line, cursor_visible):
         w, h = self.screen.get_size()
         self.screen.fill(config.BG)
-
         pygame.draw.rect(self.screen, config.PANEL_BG, (0, 0, w, 40))
         pygame.draw.line(self.screen, config.DIM, (0, 40), (w, 40), 1)
 
-        # Рисуем шапку
-        self.screen.blit(self.header_font.render(header_text, True, config.FG), (15, 10))
-
+        self.screen.blit(
+            self.header_font.render(header_text, True, config.FG), (15, 10)
+        )
         foot = "ESC — выход   TAB — автодополнение   ↑/↓ — история   Ctrl+L — очистить"
         self.screen.blit(self.font.render(foot, True, config.DIM), (15, h - 25))
 
         top, bottom = 55, h - 35
         max_visible = (bottom - top) // self.line_h
-
         all_lines = buffer.lines + [(input_line, config.PROMPT)]
         visible = all_lines[-max_visible:] if len(all_lines) > max_visible else all_lines
 
@@ -75,7 +71,8 @@ class TerminalView:
             cx = 15 + self.font.size(input_line)[0]
             cy = y - self.line_h + 2
             if cx < w - 10:
-                pygame.draw.rect(self.screen, config.FG,
-                                 (cx, cy, self.char_w, self.line_h - 4))
-
+                pygame.draw.rect(
+                    self.screen, config.FG,
+                    (cx, cy, self.char_w, self.line_h - 4),
+                )
         pygame.display.flip()

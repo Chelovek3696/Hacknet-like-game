@@ -14,10 +14,11 @@ class Game:
         self.clock = pygame.time.Clock()
 
         self.font = pygame.font.SysFont("consolas,couriernew,monospace", 16)
-        self.header_font = pygame.font.SysFont("consolas,couriernew,monospace", 20, bold=True)
+        self.header_font = pygame.font.SysFont(
+            "consolas,couriernew,monospace", 20, bold=True
+        )
         self.view = TerminalView(self.screen, self.font, self.header_font)
         self.buffer = OutputBuffer(self.font, config.WIDTH - 30)
-
         self.session = Session()
         self.input = InputLine()
         self.commands = build_registry()
@@ -26,6 +27,7 @@ class Game:
         self.cursor_timer = 0
         self.running = True
         self.victory_shown = False
+
         self._welcome()
 
     def print(self, text, color=config.FG):
@@ -42,7 +44,6 @@ class Game:
     def execute_input(self):
         line = self.input.commit()
         self.print(self.session.get_prompt() + line, config.PROMPT)
-
         parts = line.strip().split()
         if not parts:
             return
@@ -70,7 +71,6 @@ class Game:
         if event.type != pygame.KEYDOWN:
             return
         ctrl = bool(event.mod & pygame.KMOD_CTRL)
-
         if event.key == pygame.K_ESCAPE:
             self.running = False
         elif event.key == pygame.K_RETURN:
@@ -93,7 +93,6 @@ class Game:
         if self.cursor_timer >= 500:
             self.cursor_timer = 0
             self.cursor_visible = not self.cursor_visible
-
         if self.session.won and not self.victory_shown:
             self.victory_shown = True
             self.print("", config.FG)
@@ -103,13 +102,10 @@ class Game:
             self.print("Введите 'exit' для выхода.", config.DIM)
 
     def render(self):
-        # Контроллер сам готовит данные для тупого View
         s = self.session.current_server
         status = "cracked" if s.cracked else ("open" if s.is_open() else "locked")
         header_text = f"{s.name}  [{s.ip}]   ● {status}"
-
         input_line = self.session.get_prompt() + self.input.text
-
         self.view.draw(self.buffer, header_text, input_line, self.cursor_visible)
 
     def run(self):
