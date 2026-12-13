@@ -31,9 +31,6 @@ class Game:
     def print(self, text, color=config.FG):
         self.buffer.append(text, color)
 
-    def prompt_str(self):
-        return f"{self.session.current_server.name}:{self.session.current_dir.path()}$ "
-
     def _welcome(self):
         self.print("=" * 60, config.DIM)
         self.print("  HACKNET CLONE", config.HIGHLIGHT)
@@ -44,7 +41,8 @@ class Game:
 
     def execute_input(self):
         line = self.input.commit()
-        self.print(self.prompt_str() + line, config.PROMPT)
+        self.print(self.session.get_prompt() + line, config.PROMPT)
+
         parts = line.strip().split()
         if not parts:
             return
@@ -105,7 +103,14 @@ class Game:
             self.print("Введите 'exit' для выхода.", config.DIM)
 
     def render(self):
-        self.view.draw(self, self.buffer, self.cursor_visible)
+        # Контроллер сам готовит данные для тупого View
+        s = self.session.current_server
+        status = "cracked" if s.cracked else ("open" if s.is_open() else "locked")
+        header_text = f"{s.name}  [{s.ip}]   ● {status}"
+
+        input_line = self.session.get_prompt() + self.input.text
+
+        self.view.draw(self.buffer, header_text, input_line, self.cursor_visible)
 
     def run(self):
         while self.running:

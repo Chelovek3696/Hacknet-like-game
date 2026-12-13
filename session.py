@@ -18,3 +18,7 @@ class Session:
     def read_file(self, file):
         if file.is_flag:
             self.won = True
+
+    # Вынесли формирование строки приглашения сюда (модель знает о своем состоянии)
+    def get_prompt(self):
+        return f"{self.current_server.name}:{self.current_dir.path()}$ "

@@ -62,6 +62,7 @@ class ConnectCmd(Command):
         ip = args[0]
         pwd = args[1] if len(args) > 1 else None
         server = game.session.servers.get(ip)
+
         if not server:
             game.print(f"Нет маршрута к {ip}", config.ERROR)
             return
@@ -75,8 +76,9 @@ class ConnectCmd(Command):
             if pwd != server.password:
                 game.print("Доступ запрещён.", config.ERROR)
                 return
-        game.session.current_server = server
-        game.session.current_dir = server.root
+
+        # Используем метод Session вместо прямой мутации полей
+        game.session.connect(server)
         game.print(f"Подключено: {server.name} ({server.ip}).", config.SUCCESS)
 
 
@@ -90,8 +92,9 @@ class DisconnectCmd(Command):
         if game.session.current_server is home:
             game.print("Вы уже дома.", config.DIM)
             return
-        game.session.current_server = home
-        game.session.current_dir = home.root
+
+        # Используем метод Session
+        game.session.go_home()
         game.print("Отключено. Возврат на home.", config.SUCCESS)
 
 

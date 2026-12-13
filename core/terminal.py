@@ -45,22 +45,16 @@ class TerminalView:
         self.line_h = font.get_linesize()
         self.char_w = font.size("M")[0]
 
-    def draw(self, game, buffer, cursor_visible):
+    # АРХИТЕКТУРА: View теперь принимает только чистые данные, а не объект Game
+    def draw(self, buffer, header_text, input_line, cursor_visible):
         w, h = self.screen.get_size()
         self.screen.fill(config.BG)
 
         pygame.draw.rect(self.screen, config.PANEL_BG, (0, 0, w, 40))
         pygame.draw.line(self.screen, config.DIM, (0, 40), (w, 40), 1)
 
-        s = game.session.current_server                     # ← через Session
-        title = f"{s.name}  [{s.ip}]"
-        if s.cracked:
-            title += "   ● cracked"
-        elif s.is_open():
-            title += "   ● open"
-        else:
-            title += "   ● locked"
-        self.screen.blit(self.header_font.render(title, True, config.FG), (15, 10))
+        # Рисуем шапку
+        self.screen.blit(self.header_font.render(header_text, True, config.FG), (15, 10))
 
         foot = "ESC — выход   TAB — автодополнение   ↑/↓ — история   Ctrl+L — очистить"
         self.screen.blit(self.font.render(foot, True, config.DIM), (15, h - 25))
@@ -68,7 +62,6 @@ class TerminalView:
         top, bottom = 55, h - 35
         max_visible = (bottom - top) // self.line_h
 
-        input_line = game.prompt_str() + game.input.text      # ← через InputLine
         all_lines = buffer.lines + [(input_line, config.PROMPT)]
         visible = all_lines[-max_visible:] if len(all_lines) > max_visible else all_lines
 
