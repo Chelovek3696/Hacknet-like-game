@@ -8,7 +8,7 @@ class Command(ABC):
     description = ""
 
     @abstractmethod
-    def run(self, game, args):
+    def execute(self, context, args):
         ...
 
 
@@ -17,18 +17,19 @@ class HelpCmd(Command):
     usage = "help [command]"
     description = "Список команд или справка по одной."
 
-    def run(self, game, args):
+    def execute(self, context, args):
         if args:
-            cmd = game.commands.get(args[0].lower())
+            cmd = context.commands.get(args[0].lower())
             if not cmd:
-                game.print(f"Нет справки для '{args[0]}'.", config.ERROR)
+                context.output.error(f"Нет справки для '{args[0]}'.")
                 return
-            game.print(f"{cmd.name} — {cmd.description}", config.FG)
-            game.print(f"Использование: {cmd.usage}", config.DIM)
+            context.print(f"{cmd.name} — {cmd.description}")
+            context.output.info(f"Использование: {cmd.usage}")
             return
-        game.print("Доступные команды:", config.HIGHLIGHT)
-        for c in sorted(game.commands.values(), key=lambda x: x.name):
-            game.print(f"  {c.name:<12} {c.description}", config.FG)
+
+        context.output.highlight("Доступные команды:")
+        for c in sorted(context.commands.values(), key=lambda x: x.name):
+            context.print(f"  {c.name:<12} {c.description}")
 
 
 class ScanCmd(Command):
@@ -36,18 +37,18 @@ class ScanCmd(Command):
     usage = "scan"
     description = "Сканировать локальную сеть."
 
-    def run(self, game, args):
-        game.print("Сканирую 10.0.0.0/24 ...", config.DIM)
-        for s in game.session.servers.values():
+    def execute(self, context, args):
+        context.output.info("Сканирую 10.0.0.0/24 ...")
+        for s in context.session.servers.values():
             s.discovered = True
-            marker = "►" if s is game.session.current_server else " "
+            marker = "►" if s is context.session.current_server else " "
             if s.cracked:
                 status, color = "CRACKED", config.HIGHLIGHT
             elif s.is_open():
                 status, color = "OPEN", config.SUCCESS
             else:
                 status, color = "LOCKED", config.ERROR
-            game.print(f" {marker} {s.ip:<12} {s.name:<15} [{status}]", color)
+            context.print(f" {marker} {s.ip:<12} {s.name:<15} [{status}]", color)
 
 
 class ConnectCmd(Command):
@@ -55,28 +56,33 @@ class ConnectCmd(Command):
     usage = "connect <ip> [password]"
     description = "Подключиться к серверу."
 
-    def run(self, game, args):
+    def execute(self, context, args):
         if not args:
-            game.print(f"Использование: {self.usage}", config.ERROR)
+            context.output.error(f"Использование: {self.usage}")
             return
+
         ip = args[0]
         pwd = args[1] if len(args) > 1 else None
-        server = game.session.servers.get(ip)
+        server = context.session.servers.get(ip)
+
         if not server:
-            game.print(f"Нет маршрута к {ip}", config.ERROR)
+            context.output.error(f"Нет маршрута к {ip}")
             return
-        if server is game.session.current_server:
-            game.print("Уже подключены.", config.DIM)
+
+        if server is context.session.current_server:
+            context.output.info("Уже подключены.")
             return
+
         if not server.is_open():
             if pwd is None:
-                game.print(f"Требуется пароль для {server.name}.", config.ERROR)
+                context.output.error(f"Требуется пароль для {server.name}.")
                 return
             if pwd != server.password:
-                game.print("Доступ запрещён.", config.ERROR)
+                context.output.error("Доступ запрещён.")
                 return
-        game.session.connect(server)
-        game.print(f"Подключено: {server.name} ({server.ip}).", config.SUCCESS)
+
+        context.session.connect(server)
+        context.output.success(f"Подключено: {server.name} ({server.ip}).")
 
 
 class DisconnectCmd(Command):
@@ -84,13 +90,14 @@ class DisconnectCmd(Command):
     usage = "disconnect"
     description = "Вернуться на домашний сервер."
 
-    def run(self, game, args):
-        home = game.session.servers[game.session.home_ip]
-        if game.session.current_server is home:
-            game.print("Вы уже дома.", config.DIM)
+    def execute(self, context, args):
+        home = context.session.servers[context.session.home_ip]
+        if context.session.current_server is home:
+            context.output.info("Вы уже дома.")
             return
-        game.session.go_home()
-        game.print("Отключено. Возврат на home.", config.SUCCESS)
+
+        context.session.go_home()
+        context.output.success("Отключено. Возврат на home.")
 
 
 class LsCmd(Command):
@@ -98,15 +105,17 @@ class LsCmd(Command):
     usage = "ls"
     description = "Список файлов и папок."
 
-    def run(self, game, args):
-        d = game.session.current_dir
+    def execute(self, context, args):
+        d = context.session.current_dir
         items = [(n + "/", config.SUCCESS) for n in sorted(d.dirs)]
         items += [(n, config.FG) for n in sorted(d.files)]
+
         if not items:
-            game.print("(пусто)", config.DIM)
+            context.output.info("(пусто)")
             return
+
         for name, color in items:
-            game.print(f"  {name}", color)
+            context.print(f"  {name}", color)
 
 
 class CdCmd(Command):
@@ -114,19 +123,21 @@ class CdCmd(Command):
     usage = "cd <dir>"
     description = "Сменить каталог (.. — вверх, / — в корень)."
 
-    def run(self, game, args):
+    def execute(self, context, args):
         if not args or args[0] == "/":
-            game.session.current_dir = game.session.current_server.root
+            context.session.current_dir = context.session.current_server.root
             return
+
         target = args[0]
         if target == "..":
-            if game.session.current_dir.parent is not None:
-                game.session.current_dir = game.session.current_dir.parent
+            if context.session.current_dir.parent is not None:
+                context.session.current_dir = context.session.current_dir.parent
             return
-        if target in game.session.current_dir.dirs:
-            game.session.current_dir = game.session.current_dir.dirs[target]
+
+        if target in context.session.current_dir.dirs:
+            context.session.current_dir = context.session.current_dir.dirs[target]
         else:
-            game.print(f"Нет такой папки: {target}", config.ERROR)
+            context.output.error(f"Нет такой папки: {target}")
 
 
 class PwdCmd(Command):
@@ -134,8 +145,8 @@ class PwdCmd(Command):
     usage = "pwd"
     description = "Показать текущий путь."
 
-    def run(self, game, args):
-        game.print(game.session.current_dir.path(), config.FG)
+    def execute(self, context, args):
+        context.print(context.session.current_dir.path())
 
 
 class CatCmd(Command):
@@ -143,16 +154,19 @@ class CatCmd(Command):
     usage = "cat <file>"
     description = "Прочитать файл."
 
-    def run(self, game, args):
+    def execute(self, context, args):
         if not args:
-            game.print(f"Использование: {self.usage}", config.ERROR)
+            context.output.error(f"Использование: {self.usage}")
             return
-        f = game.session.current_dir.files.get(args[0])
+
+        f = context.session.current_dir.files.get(args[0])
         if not f:
-            game.print(f"Нет такого файла: {args[0]}", config.ERROR)
+            context.output.error(f"Нет такого файла: {args[0]}")
             return
-        game.print(f.content, config.FG)
-        game.session.read_file(f)
+
+        content = context.session.read_file(f)
+        context.print(content)
+        context.session.check_victory(f)
 
 
 class CrackCmd(Command):
@@ -160,25 +174,30 @@ class CrackCmd(Command):
     usage = "crack <ip>"
     description = "Попытаться взломать слабый файрвол."
 
-    def run(self, game, args):
+    def execute(self, context, args):
         if not args:
-            game.print(f"Использование: {self.usage}", config.ERROR)
+            context.output.error(f"Использование: {self.usage}")
             return
-        s = game.session.servers.get(args[0])
+
+        s = context.session.servers.get(args[0])
         if not s:
-            game.print("Неизвестный хост.", config.ERROR)
+            context.output.error("Неизвестный хост.")
             return
+
         if s.password is None:
-            game.print("Файрвола нет — ломать нечего.", config.DIM)
+            context.output.info("Файрвола нет — ломать нечего.")
             return
+
         if s.cracked:
-            game.print("Уже взломан.", config.DIM)
+            context.output.info("Уже взломан.")
             return
+
         if not s.crackable:
-            game.print("Файрвол слишком силён. Ищите пароль.", config.ERROR)
+            context.output.error("Файрвол слишком силён. Ищите пароль.")
             return
+
         s.cracked = True
-        game.print(f"Файрвол {s.name} обойдён.", config.SUCCESS)
+        context.output.success(f"Файрвол {s.name} обойдён.")
 
 
 class ClearCmd(Command):
@@ -186,8 +205,8 @@ class ClearCmd(Command):
     usage = "clear"
     description = "Очистить терминал."
 
-    def run(self, game, args):
-        game.buffer.clear()
+    def execute(self, context, args):
+        context.output.clear()
 
 
 class ExitCmd(Command):
@@ -195,15 +214,15 @@ class ExitCmd(Command):
     usage = "exit"
     description = "Выйти из игры."
 
-    def run(self, game, args):
-        game.running = False
+    def execute(self, context, args):
+        context.stop()
 
 
 def build_registry():
     registry = {}
     for cls in (
-        HelpCmd, ScanCmd, ConnectCmd, DisconnectCmd, LsCmd,
-        CdCmd, PwdCmd, CatCmd, CrackCmd, ClearCmd, ExitCmd,
+            HelpCmd, ScanCmd, ConnectCmd, DisconnectCmd, LsCmd,
+            CdCmd, PwdCmd, CatCmd, CrackCmd, ClearCmd, ExitCmd,
     ):
         cmd = cls()
         registry[cmd.name] = cmd

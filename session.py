@@ -16,6 +16,11 @@ class Session:
         self.connect(self.servers[self.home_ip])
 
     def read_file(self, file):
+        """Читает файл и возвращает его содержимое"""
+        return file.content
+
+    def check_victory(self, file):
+        """Проверяет, является ли файл флагом"""
         if file.is_flag:
             self.won = True
 
