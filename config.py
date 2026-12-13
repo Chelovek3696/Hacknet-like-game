@@ -1,13 +1,17 @@
 BG        = (8, 12, 8)
 PANEL_BG  = (18, 30, 18)
+SIDEBAR_BG = (12, 20, 12)
 FG        = (100, 255, 100)
 DIM       = (60, 140, 60)
 PROMPT    = (180, 255, 180)
 ERROR     = (255, 100, 100)
 SUCCESS   = (100, 255, 200)
 HIGHLIGHT = (255, 220, 100)
+CYAN      = (100, 220, 255)
+RAM_COLOR = (255, 150, 50)
 
-WIDTH  = 1000
-HEIGHT = 650
+WIDTH  = 1200  # Увеличили для сайдбара
+HEIGHT = 700
 FPS    = 60
 MAX_OUTPUT_LINES = 3000
+SIDEBAR_WIDTH = 300
